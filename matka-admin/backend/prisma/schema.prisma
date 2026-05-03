@@ -1,0 +1,149 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  USER
+}
+
+enum UserStatus {
+  ACTIVE
+  BLOCKED
+}
+
+enum GameStatus {
+  OPEN
+  CLOSED
+}
+
+enum BetStatus {
+  PENDING
+  WON
+  LOST
+  CANCELLED
+}
+
+enum TransactionType {
+  DEPOSIT
+  WITHDRAWAL
+  BET_DEBIT
+  WIN_CREDIT
+  ADJUSTMENT
+}
+
+enum TransactionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id                   String              @id @default(cuid())
+  name                 String
+  mobile               String              @unique
+  email                String?             @unique
+  passwordHash         String
+  role                 Role                @default(USER)
+  status               UserStatus          @default(ACTIVE)
+  wallet               Wallet?
+  bets                 Bet[]
+  transactions         WalletTransaction[] @relation("TransactionOwner")
+  approvedTransactions WalletTransaction[] @relation("TransactionApprover")
+  declaredResults      Result[]            @relation("ResultDeclaredBy")
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+}
+
+model Wallet {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  balance     Decimal  @default(0.00)
+  holdBalance Decimal  @default(0.00)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Game {
+  id         String     @id @default(cuid())
+  name       String     @unique
+  marketType String
+  openTime   String
+  closeTime  String
+  minBet     Decimal    @default(10.00)
+  maxBet     Decimal    @default(10000.00)
+  status     GameStatus @default(OPEN)
+  bets       Bet[]
+  results    Result[]
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+}
+
+model Bet {
+  id           String              @id @default(cuid())
+  userId       String
+  gameId       String
+  resultId     String?
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game         Game                @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  result       Result?             @relation(fields: [resultId], references: [id], onDelete: SetNull)
+  transactions WalletTransaction[]
+  type         String
+  number       String
+  amount       Decimal
+  status       BetStatus           @default(PENDING)
+  settledAt    DateTime?
+  note         String?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([gameId, createdAt])
+}
+
+model Result {
+  id           String   @id @default(cuid())
+  gameId       String
+  declaredById String
+  sessionDate  DateTime
+  openPanna    String
+  jodi         String
+  closePanna   String
+  game         Game     @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  declaredBy   User     @relation("ResultDeclaredBy", fields: [declaredById], references: [id], onDelete: Restrict)
+  bets         Bet[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([gameId, sessionDate])
+}
+
+model WalletTransaction {
+  id             String            @id @default(cuid())
+  userId         String
+  approvedById   String?
+  betId          String?
+  user           User              @relation("TransactionOwner", fields: [userId], references: [id], onDelete: Cascade)
+  approvedBy     User?             @relation("TransactionApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  bet            Bet?              @relation(fields: [betId], references: [id], onDelete: SetNull)
+  type           TransactionType
+  status         TransactionStatus @default(PENDING)
+  amount         Decimal
+  balanceBefore  Decimal?
+  balanceAfter   Decimal?
+  reference      String?
+  note           String?
+  rejectedReason String?
+  approvedAt     DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, type])
+}

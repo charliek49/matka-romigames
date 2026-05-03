@@ -1,0 +1,41 @@
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+local.properties
+*.jks
+*.keystore
+
+# Node / backend generated files
+node_modules/
+dist/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Prisma / local databases
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Android / Gradle generated files
+.gradle/
+build/
+*/build/
+captures/
+*.apk
+*.aab
+*.ap_
+
+# Bundled local toolchains and downloaded archives
+android-tools/
+*.zip
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

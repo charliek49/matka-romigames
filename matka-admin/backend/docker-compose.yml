@@ -1,0 +1,11 @@
+version: "3.9"
+
+services:
+  matka-api:
+    build: .
+    container_name: matka-api
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env
+    command: sh -c "npx prisma migrate deploy && node dist/server.js"
